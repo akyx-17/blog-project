@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Communities — Readit{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+    <div class="card submit-card">
+      <h1 class="submit-title">Explore Communities</h1>
+      <div class="communities-grid">
+        {% for c in communities %}
+        <div class="community-card card">
+          <div class="community-banner" style="background:{{ c.banner_color }}"></div>
+          <div class="community-info">
+            <div class="community-icon" style="background:{{ c.banner_color }}">{{ c.name[0]|upper }}</div>
+            <div>
+              <a href="{{ url_for('community', name=c.name) }}" class="community-name">{{ c.name }}</a>
+              <p class="community-desc">{{ c.description[:100] if c.description else 'No description.' }}</p>
+              <span class="community-members">{{ c.member_count }} members</span>
+            </div>
+          </div>
+        </div>
+        {% else %}
+          <p>No communities yet. Create one!</p>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+  <aside class="sidebar">
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-card card">
+      <div class="sidebar-card-header">Create a Community</div>
+      <div class="sidebar-body">
+        <form method="POST">
+          {{ form.hidden_tag() }}
+          <div class="form-group">
+            <label class="form-label">Name (letters, numbers, _)</label>
+            {{ form.name(class='reddit-input', placeholder='community_name') }}
+            {% for e in form.name.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Display Name</label>
+            {{ form.display_name(class='reddit-input', placeholder='My Community') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            {{ form.description(class='reddit-textarea', rows=3) }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Banner Color</label>
+            {{ form.banner_color(type='color', style='width:50px;height:30px;padding:0;border:none;cursor:pointer') }}
+          </div>
+          {{ form.submit(class='btn-primary btn-full') }}
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="sidebar-card card">
+      <div class="sidebar-body">
+        <p style="font-size:.85rem;color:var(--text-meta)"><a href="{{ url_for('login') }}">Log in</a> to create a community.</p>
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

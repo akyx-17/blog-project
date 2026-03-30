@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}{{ community.name }} — Readit{% endblock %}
+{% block content %}
+
+<!-- Community banner -->
+<div class="community-banner" style="background:{{ community.banner_color }}"></div>
+<div class="community-header card">
+  <div class="community-header-inner">
+    <div class="community-icon" style="background:{{ community.banner_color }}">{{ community.name[0]|upper }}</div>
+    <div class="community-info">
+      <h1 class="community-title">{{ community.display_name }}</h1>
+      <span class="community-name">{{ community.name }}</span>
+    </div>
+    <div class="community-header-actions">
+      {% if current_user.is_authenticated %}
+        <button class="join-btn {% if is_member %}joined{% endif %}"
+                data-community="{{ community.name }}"
+                onclick="toggleJoin(this)">
+          {{ 'Joined' if is_member else 'Join' }}
+        </button>
+      {% endif %}
+      <a href="{{ url_for('submit', comm=community.name) }}" class="btn-primary">Create Post</a>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <main class="feed-col">
+    <div class="sort-bar card">
+      {% for s in ['hot','new','top'] %}
+        <a href="{{ url_for('community', name=community.name, sort=s) }}"
+           class="sort-btn {% if sort == s %}active{% endif %}">
+          {% if s == 'hot' %}🔥{% elif s == 'new' %}✨{% else %}📈{% endif %}
+          {{ s|capitalize }}
+        </a>
+      {% endfor %}
+    </div>
+
+    {% for post in posts %}
+      {% include 'partials/post_card.html' %}
+    {% else %}
+      <div class="card empty-feed">
+        <h3>No posts yet in {{ community.name }}</h3>
+        <a href="{{ url_for('submit', comm=community.name) }}" class="btn-primary" style="margin-top:1rem">Be the first to post</a>
+      </div>
+    {% endfor %}
+
+    <div class="pagination">
+      {% if has_prev %}<a href="{{ url_for('community', name=community.name, sort=sort, page=page-1) }}" class="btn-page">‹ Prev</a>{% endif %}
+      {% if has_next %}<a href="{{ url_for('community', name=community.name, sort=sort, page=page+1) }}" class="btn-page">Next ›</a>{% endif %}
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="sidebar-card card">
+      <div class="sidebar-banner" style="background:{{ community.banner_color }}">
+        <p class="sidebar-banner-title">{{ community.display_name }}</p>
+      </div>
+      <div class="sidebar-body">
+        {% if community.description %}<p class="sidebar-desc">{{ community.description }}</p>{% endif %}
+        <div class="community-stats">
+          <div class="community-stat">
+            <strong>{{ community.member_count }}</strong>
+            <span>Members</span>
+          </div>
+          <div class="community-stat">
+            <strong>{{ community.post_count }}</strong>
+            <span>Posts</span>
+          </div>
+        </div>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('submit', comm=community.name) }}" class="btn-primary btn-full">Create Post</a>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

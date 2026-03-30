@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Readit — The Front Page{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+    <!-- Sort tabs -->
+    <div class="sort-bar card">
+      {% for s in ['hot','new','top'] %}
+        <a href="{{ url_for('index', sort=s) }}"
+           class="sort-btn {% if sort == s %}active{% endif %}">
+          {% if s == 'hot' %}🔥{% elif s == 'new' %}✨{% else %}📈{% endif %}
+          {{ s|capitalize }}
+        </a>
+      {% endfor %}
+    </div>
+
+    {% for post in posts %}
+      {% include 'partials/post_card.html' %}
+    {% else %}
+      <div class="card empty-feed">
+        <h3>The front page is empty!</h3>
+        <p>Be the first to <a href="{{ url_for('submit') }}">post something</a>.</p>
+      </div>
+    {% endfor %}
+
+    <!-- Pagination -->
+    <div class="pagination">
+      {% if has_prev %}<a href="{{ url_for('index', sort=sort, page=page-1) }}" class="btn-page">‹ Prev</a>{% endif %}
+      {% if has_next %}<a href="{{ url_for('index', sort=sort, page=page+1) }}" class="btn-page">Next ›</a>{% endif %}
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    {% include 'partials/home_sidebar.html' %}
+  </aside>
+</div>
+{% endblock %}

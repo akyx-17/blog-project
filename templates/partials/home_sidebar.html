@@ -1,0 +1,50 @@
+<!-- Home sidebar widget -->
+<div class="sidebar-card card">
+  <div class="sidebar-banner" style="background: linear-gradient(135deg,#FF4500,#FF6534)">
+    <p class="sidebar-banner-title">Home</p>
+  </div>
+  <div class="sidebar-body">
+    <p class="sidebar-desc">Your personal Readit frontpage. Come here to check in with your favorite communities.</p>
+    <div class="sidebar-stats">
+      <div><strong>Members Online</strong><span class="online-dot">●</span></div>
+    </div>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('submit') }}" class="btn-primary btn-full">Create Post</a>
+      <a href="{{ url_for('communities') }}" class="btn-outline btn-full" style="margin-top:.5rem">Create Community</a>
+    {% else %}
+      <p style="font-size:.8rem;color:var(--text-meta);margin-bottom:.75rem">Join the conversation. Sign up or log in.</p>
+      <a href="{{ url_for('login') }}"    class="btn-primary btn-full">Log In</a>
+      <a href="{{ url_for('register') }}" class="btn-outline btn-full" style="margin-top:.5rem">Sign Up</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if top_subs %}
+<div class="sidebar-card card">
+  <div class="sidebar-card-header">Top Communities</div>
+  <ul class="sidebar-sub-list">
+    {% for s in top_subs %}
+    <li class="sidebar-sub-row">
+      <span class="sub-rank">{{ loop.index }}</span>
+      <span class="sub-dot" style="background:{{ s.banner_color }}"></span>
+      <a href="{{ url_for('community', name=s.name) }}" class="sub-link">{{ s.name }}</a>
+      <span class="sub-member-count">{{ s.member_count }} members</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="sidebar-footer">
+    <a href="{{ url_for('communities') }}">View All Communities →</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="sidebar-card card sidebar-rules">
+  <div class="sidebar-card-header">Readit Rules</div>
+  <ol class="rules-list">
+    <li>Remember the human</li>
+    <li>Behave like you would in real life</li>
+    <li>Look for the original source</li>
+    <li>Search before you post</li>
+    <li>Read the community rules</li>
+  </ol>
+</div>

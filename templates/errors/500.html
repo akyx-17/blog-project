@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Server Error — Readit{% endblock %}
+{% block content %}
+<div class="error-page">
+  <div class="error-content">
+    <h1 class="error-code">500</h1>
+    <h2 class="error-title">Server Error</h2>
+    <p class="error-message">Something went wrong on our end. Our team has been notified and is working on fixing it.</p>
+    <p class="error-detail">Please try again in a few moments.</p>
+    <a href="{{ url_for('index') }}" class="btn-primary">Go Home</a>
+  </div>
+</div>
+{% endblock %}

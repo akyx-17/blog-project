@@ -1,0 +1,42 @@
+<div class="comment" id="c{{ comment.id }}">
+  <div class="comment-left">
+    <div class="comment-thread-line"></div>
+  </div>
+  <div class="comment-right">
+    <div class="comment-header">
+      <span class="comment-avatar" style="background:{{ comment.author.avatar_color }}">{{ comment.author.user.username[0].upper() }}</span>
+      <a href="{{ url_for('user_profile', username=comment.author.user.username) }}" class="comment-user">{{ comment.author.user.username }}</a>
+      <span class="comment-score">{{ comment.score }} points</span>
+      <span class="meta-dot">•</span>
+      <span class="comment-time">{{ time_ago(comment.created_at) }}</span>
+    </div>
+    <div class="comment-body">{{ comment.content }}</div>
+    <div class="comment-actions">
+      {% if current_user.is_authenticated %}
+        <button class="action-btn small" onclick="toggleReply({{ comment.id }})">Reply</button>
+      {% endif %}
+    </div>
+    <!-- Reply form (hidden) -->
+    {% if current_user.is_authenticated %}
+    <div class="reply-form" id="reply-{{ comment.id }}" style="display:none">
+      <form method="POST" action="{{ url_for('post_detail', slug=post.slug) }}#c{{ comment.id }}">
+        {{ form.hidden_tag() }}
+        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+        <textarea name="content" rows="3" placeholder="Write a reply..."></textarea>
+        <button type="submit" class="btn-primary btn-sm">Reply</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="toggleReply({{ comment.id }})">Cancel</button>
+      </form>
+    </div>
+    {% endif %}
+    <!-- Nested replies -->
+    {% if comment.children.count() > 0 %}
+      <div class="comment-replies">
+        {% for reply in comment.children.all() %}
+          {% with comment=reply %}
+            {% include 'partials/comment.html' %}
+          {% endwith %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>

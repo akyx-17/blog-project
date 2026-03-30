@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.title }} — Readit{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+
+    <!-- Post card (expanded) -->
+    <div class="post-card card post-expanded">
+      <div class="vote-col">
+        <button class="vote-btn upvote {% if user_vote == 1 %}active{% endif %}"
+                data-post="{{ post.id }}" data-val="1" onclick="castVote(this)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4 14h4v7h8v-7h4l-8-9z"/></svg>
+        </button>
+        <span class="vote-score" id="score-{{ post.id }}">{{ post.score }}</span>
+        <button class="vote-btn downvote {% if user_vote == -1 %}active{% endif %}"
+                data-post="{{ post.id }}" data-val="-1" onclick="castVote(this)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 10h-4V3H8v7H4l8 9z"/></svg>
+        </button>
+      </div>
+
+      <div class="post-body">
+        <div class="post-meta">
+          {% if post.community %}
+            <a href="{{ url_for('community', name=post.community.name) }}" class="post-community">{{ post.community.name }}</a>
+            <span class="meta-dot">•</span>
+          {% endif %}
+          Posted by <a href="{{ url_for('user_profile', username=post.author.user.username) }}" class="post-user">{{ post.author.user.username }}</a>
+          <span class="meta-dot">•</span>
+          <span class="post-time">{{ time_ago(post.created_at) }}</span>
+          {% if post.is_nsfw %}<span class="nsfw-badge">NSFW</span>{% endif %}
+          {% if post.visibility == 'private' %}<span style="background: #9146ff; color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">PRIVATE</span>{% endif %}
+        </div>
+
+        <h1 class="post-title post-title-large">{{ post.title }}</h1>
+
+        {% if post.tags %}
+          <div class="post-flairs">
+            {% for t in post.tags %}<span class="flair">{{ t.name }}</span>{% endfor %}
+          </div>
+        {% endif %}
+
+        {% if post.post_type == 'link' and post.link_url and (post.link_url.startswith('http://') or post.link_url.startswith('https://')) %}
+          <a href="{{ post.link_url }}" class="link-preview" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+            {{ post.link_url }} <span aria-label="opens in new tab" title="Opens in new tab">↗</span>
+          </a>
+        {% endif %}
+
+        {% if post.content %}
+          <div class="post-content-body">{{ post.content }}</div>
+        {% endif %}
+
+        <div class="post-actions">
+          <span class="action-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+            {{ post.comments.count() }} Comments
+          </span>
+          <button class="action-btn" onclick="sharePost(window.location.href)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+            Share
+          </button>
+          {% if current_user.is_authenticated and post.author.id == current_user.info.id %}
+            <a href="{{ url_for('edit_post', slug=post.slug) }}" class="action-btn">✏️ Edit</a>
+            <form method="POST" action="{{ url_for('delete_post', slug=post.slug) }}" style="display:inline"
+                  onsubmit="return confirm('Delete this post?')">
+              <button type="submit" class="action-btn danger-action">🗑 Delete</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Private post access info -->
+    {% if post.visibility == 'private' and post.allowed_users.count() > 0 %}
+    <div class="card" style="margin-top: 1rem; background: var(--bg-secondary); border: 1px solid #9146ff; border-radius: 8px; padding: 1rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#9146ff"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        <strong style="color: #9146ff;">Private Post</strong>
+      </div>
+      <p style="margin-bottom: 0.5rem; font-size: 0.9rem;">Visible to {{ post.allowed_users.count() }} user{{ 's' if post.allowed_users.count() > 1 else '' }}:</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+        {% for user in post.allowed_users %}
+        <a href="{{ url_for('user_profile', username=user.username) }}" style="background: var(--bg-tertiary); padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.85rem; text-decoration: none; color: var(--text-primary);">u/{{ user.username }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Comments section -->
+    <div class="card comments-section" id="comments" style="margin-top: 1rem;">
+      <div class="comments-header">
+        <strong>{{ post.comments.count() }} Comments</strong>
+      </div>
+
+      {% if current_user.is_authenticated %}
+        <div class="comment-box">
+          <p class="comment-as">Comment as <a href="{{ url_for('user_profile', username=current_user.username) }}">{{ current_user.username }}</a></p>
+          <form method="POST">
+            {{ form.hidden_tag() }}
+            {{ form.content(rows=6, placeholder="What are your thoughts?") }}
+            <div class="comment-form-actions">
+              {{ form.submit(class='btn-primary') }}
+            </div>
+          </form>
+        </div>
+      {% else %}
+        <div class="login-to-comment">
+          <a href="{{ url_for('login') }}" class="btn-primary">Log in</a> or
+          <a href="{{ url_for('register') }}" class="btn-outline">Sign up</a>
+          to leave a comment
+        </div>
+      {% endif %}
+
+      <div class="comments-list">
+        {% for comment in top_comments %}
+          {% include 'partials/comment.html' %}
+        {% endfor %}
+      </div>
+    </div>
+
+  </main>
+
+  <aside class="sidebar">
+    {% if post.community %}
+    <div class="sidebar-card card">
+      <div class="sidebar-banner" style="background:{{ post.community.banner_color }}">
+        <p class="sidebar-banner-title">{{ post.community.name }}</p>
+      </div>
+      <div class="sidebar-body">
+        {% if post.community.description %}<p class="sidebar-desc">{{ post.community.description }}</p>{% endif %}
+        <a href="{{ url_for('community', name=post.community.name) }}" class="btn-outline btn-full">Visit Community</a>
+      </div>
+    </div>
+    {% endif %}
+    <div class="sidebar-card card">
+      <div class="sidebar-card-header">Post Info</div>
+      <div class="sidebar-body">
+        <div class="post-info-row">📊 <strong>{{ post.score }}</strong> score</div>
+        <div class="post-info-row">⬆️ {{ post.upvotes }} upvotes</div>
+        <div class="post-info-row">⬇️ {{ post.downvotes }} downvotes</div>
+        <div class="post-info-row">💬 {{ post.comments.count() }} comments</div>
+        <div class="post-info-row">🕐 {{ post.created_at.strftime('%b %d, %Y') }}</div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

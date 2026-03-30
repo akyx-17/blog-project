@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Search: {{ q }} — Readit{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+    <div class="card sort-bar" style="margin-bottom:1rem">
+      <h2 style="font-size:.95rem">Search results for "<strong>{{ q }}</strong>"</h2>
+    </div>
+    {% if subs %}
+      <div class="card" style="padding:1rem;margin-bottom:1rem">
+        <div class="sidebar-card-header">Communities</div>
+        {% for s in subs %}
+          <a href="{{ url_for('community', name=s.name) }}" class="search-sub-result">
+            <span class="sub-dot" style="background:{{ s.banner_color }}"></span>
+            r/{{ s.name }} — {{ s.member_count }} members
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% for post in posts %}
+      {% include 'partials/post_card.html' %}
+    {% else %}
+      <div class="card empty-feed"><p>No posts found for "{{ q }}".</p></div>
+    {% endfor %}
+  </main>
+  <aside class="sidebar">
+    {% include 'partials/home_sidebar.html' %}
+  </aside>
+</div>
+{% endblock %}

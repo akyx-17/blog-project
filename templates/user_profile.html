@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}u/{{ user.username }} — Readit{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+    <div class="profile-tabs card">
+      <a href="?tab=posts"    class="sort-btn {% if tab=='posts'    %}active{% endif %}">Posts</a>
+      <a href="?tab=comments" class="sort-btn {% if tab=='comments' %}active{% endif %}">Comments</a>
+    </div>
+
+    {% if tab == 'posts' %}
+      {% for post in posts %}{% include 'partials/post_card.html' %}
+      {% else %}<div class="card empty-feed"><p>No posts yet.</p></div>
+      {% endfor %}
+    {% else %}
+      {% for comment in comments %}
+      <div class="card comment-preview">
+        <div class="comment-preview-meta">
+          Commented on <a href="{{ url_for('post_detail', slug=comment.post.slug) }}">{{ comment.post.title }}</a>
+          <span class="meta-dot">•</span> {{ time_ago(comment.created_at) }}
+        </div>
+        <p class="comment-preview-body">{{ comment.content[:300] }}{% if comment.content|length > 300 %}…{% endif %}</p>
+      </div>
+      {% else %}<div class="card empty-feed"><p>No comments yet.</p></div>
+      {% endfor %}
+    {% endif %}
+  </main>
+
+  <aside class="sidebar">
+    <div class="sidebar-card card">
+      <div class="profile-hero">
+        <div class="profile-avatar" style="background:{{ user.info.avatar_color }}">{{ user.username[0].upper() }}</div>
+        <h2 class="profile-username">u/{{ user.username }}</h2>
+        {% if user.info.bio %}<p class="profile-bio">{{ user.info.bio }}</p>{% endif %}
+      </div>
+      <div class="sidebar-body">
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <strong>{{ posts|length }}</strong><span>Posts</span>
+          </div>
+          <div class="profile-stat">
+            <strong>{{ comments|length }}</strong><span>Comments</span>
+          </div>
+          <div class="profile-stat">
+            <strong>{{ user.post_upvotes }}</strong><span>Upvotes</span>
+          </div>
+        </div>
+        <div class="profile-joined">🎂 Joined {{ user.created_at.strftime('%b %Y') }}</div>
+        {% if current_user.is_authenticated and current_user.id == user.id %}
+          <a href="{{ url_for('settings') }}" class="btn-outline btn-full" style="margin-top:.75rem">Edit Profile</a>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

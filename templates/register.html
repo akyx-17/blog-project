@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Sign Up — Readit{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card card">
+    <div class="auth-logo">
+      <img src="{{ url_for('static', filename='images/gojo.jpg') }}" alt="Readit logo" width="64" height="64" />
+    </div>
+    <h2 class="auth-title">Sign Up</h2>
+    <p class="auth-sub">By continuing, you agree to our User Agreement and Privacy Policy.</p>
+    <form method="POST">
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        <label for="username">Username</label>
+        {{ form.username(id='username', placeholder='Choose a username', class='reddit-input') }}
+        {% for e in form.username.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        {{ form.email(id='email', placeholder='Enter your email', class='reddit-input') }}
+        {% for e in form.email.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        {{ form.password(id='password', placeholder='Create a password (min 8 chars)', class='reddit-input') }}
+        {% for e in form.password.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="confirm">Confirm Password</label>
+        {{ form.confirm(id='confirm', placeholder='Re-enter your password', class='reddit-input') }}
+        {% for e in form.confirm.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+      </div>
+      {{ form.submit(class='btn-primary btn-full') }}
+    </form>
+    <p class="auth-switch">Already a Readitor? <a href="{{ url_for('login') }}">Log In</a></p>
+  </div>
+</div>
+{% endblock %}

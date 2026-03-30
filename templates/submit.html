@@ -1,0 +1,127 @@
+
+{% extends 'base.html' %}
+{% block title %}Submit Post — Readit{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+    <div class="card submit-card">
+      <h1 class="submit-title">Create a Post</h1>
+
+      <div class="post-type-tabs">
+        <button class="type-tab active" data-type="text" onclick="switchType(this,'text')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z"/></svg>
+          Text
+        </button>
+        <button class="type-tab" data-type="link" onclick="switchType(this,'link')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+          Link
+        </button>
+      </div>
+
+      <form method="POST" id="postForm">
+        {{ form.hidden_tag() }}
+        <input type="hidden" name="post_type" id="postTypeInput" value="text">
+
+        <div class="form-group">
+          <select name="community" class="reddit-select" required>
+            {% for val, label in form.community.choices %}
+              <option value="{{ val }}" {% if form.community.data == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <input type="text" name="title" placeholder="Title *" class="reddit-input" maxlength="300"
+                 value="{{ form.title.data or '' }}" required>
+          {% for e in form.title.errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+        </div>
+
+        <div class="text-section">
+          <textarea name="content" placeholder="Text (optional)" class="reddit-textarea" rows="8">{{ form.content.data or '' }}</textarea>
+        </div>
+
+        <div class="link-section" style="display:none">
+          <input type="url" name="link_url" placeholder="URL" class="reddit-input"
+                 value="{{ form.link_url.data or '' }}">
+        </div>
+
+        <div class="form-group">
+          <input type="text" name="tags" placeholder="Add flair/tags (comma-separated)"
+                 class="reddit-input" value="{{ form.tags.data or '' }}">
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" name="is_nsfw" {{ 'checked' if form.is_nsfw.data }}>
+            <span>NSFW</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="published" {{ 'checked' if form.published.data else '' }}>
+            <span>Post now (uncheck to save as draft)</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Privacy</label>
+          <div style="display: flex; gap: 1rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" name="visibility" value="public" {{ 'checked' if form.visibility.data == 'public' else '' }}>
+              <span>Public (Everyone can view)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" name="visibility" value="private" {{ 'checked' if form.visibility.data == 'private' else '' }} onchange="toggleUserSelect()">
+              <span>Private (Select users only)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="allowed-users-section" style="display: {% if form.visibility.data == 'private' %}block{% else %}none{% endif %}; margin-bottom: 1rem;">
+          <label for="allowed_users" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Who can view this post?</label>
+          <select name="allowed_users" id="allowed_users" multiple style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; min-height: 120px;">
+            {% for val, label in form.allowed_users.choices %}
+              <option value="{{ val }}" {% if form.allowed_users.data and val in form.allowed_users.data %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <small style="color: var(--text-secondary); display: block; margin-top: 0.25rem;">Hold Ctrl/Cmd to select multiple users</small>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Post</button>
+          <a href="{{ url_for('index') }}" class="btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="sidebar-card card">
+      <div class="sidebar-card-header">Posting Tips</div>
+      <div class="sidebar-body">
+        <ul class="tips-list">
+          <li>You can choose a community or your wish</li>
+          <li>Use a descriptive title</li>
+          <li>Cite your sources for links</li>
+          <li>Add flair to help organize posts</li>
+          <li>Be respectful to others</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+function switchType(el, type) {
+  document.querySelectorAll('.type-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('postTypeInput').value = type;
+  document.querySelector('.text-section').style.display = type === 'text' ? 'block' : 'none';
+  document.querySelector('.link-section').style.display = type === 'link' ? 'block' : 'none';
+}
+
+function toggleUserSelect() {
+  const visibility = document.querySelector('input[name="visibility"]:checked').value;
+  const section = document.getElementById('allowed-users-section');
+  section.style.display = visibility === 'private' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

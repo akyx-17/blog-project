@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Edit Post — Readit{% endblock %}
+{% block content %}
+<div class="layout">
+  <main class="feed-col">
+    <div class="card submit-card">
+      <h1 class="submit-title">Edit Post</h1>
+      <form method="POST">
+        {{ form.hidden_tag() }}
+        <input type="hidden" name="post_type" id="postTypeInput" value="{{ form.post_type.data }}">
+        <div class="form-group">
+          <select name="community" class="reddit-select">
+            {% for val, label in form.community.choices %}
+              <option value="{{ val }}" {% if form.community.data == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <input type="text" name="title" class="reddit-input" value="{{ form.title.data }}" placeholder="Title" required>
+        </div>
+        <div class="form-group">
+          <textarea name="content" class="reddit-textarea" rows="10">{{ form.content.data }}</textarea>
+        </div>
+        <div class="form-group">
+          <input type="text" name="tags" class="reddit-input" placeholder="Tags" value="{{ form.tags.data or '' }}">
+        </div>
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" name="is_nsfw" {{ 'checked' if form.is_nsfw.data }}> NSFW
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="published" {{ 'checked' if form.published.data }}> Published
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Privacy</label>
+          <div style="display: flex; gap: 1rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" name="visibility" value="public" {{ 'checked' if form.visibility.data == 'public' else '' }} onchange="toggleUserSelect()">
+              <span>Public (Everyone can view)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" name="visibility" value="private" {{ 'checked' if form.visibility.data == 'private' else '' }} onchange="toggleUserSelect()">
+              <span>Private (Select users only)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="allowed-users-section" style="display: {% if form.visibility.data == 'private' %}block{% else %}none{% endif %}; margin-bottom: 1rem;">
+          <label for="allowed_users" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Who can view this post?</label>
+          <select name="allowed_users" id="allowed_users" multiple style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; min-height: 120px;">
+            {% for val, label in form.allowed_users.choices %}
+              <option value="{{ val }}" {% if form.allowed_users.data and val in form.allowed_users.data %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <small style="color: var(--text-secondary); display: block; margin-top: 0.25rem;">Hold Ctrl/Cmd to select multiple users</small>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Save Changes</button>
+          <a href="{{ url_for('post_detail', slug=post.slug) }}" class="btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script>
+function toggleUserSelect() {
+  const visibility = document.querySelector('input[name="visibility"]:checked').value;
+  const section = document.getElementById('allowed-users-section');
+  section.style.display = visibility === 'private' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

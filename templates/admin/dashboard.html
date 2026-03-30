@@ -1,0 +1,346 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - Readit{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1>Admin Dashboard</h1>
+  <p class="subtitle">Manage users, content, and site settings</p>
+
+  <div class="admin-grid">
+    <!-- Stats Cards -->
+    <div class="stats-section">
+      <h2>Site Statistics</h2>
+      <div class="stats-cards">
+        <div class="stat-card">
+          <div class="stat-number">{{ stats.total_users }}</div>
+          <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ stats.total_posts }}</div>
+          <div class="stat-label">Total Posts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ stats.total_comments }}</div>
+          <div class="stat-label">Total Comments</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">{{ stats.total_communities }}</div>
+          <div class="stat-label">Communities</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Management -->
+    <div class="management-section">
+      <h2>User Management</h2>
+      <div class="table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Posts</th>
+              <th>Joined</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr class="{% if user.info.is_banned %}banned-user{% endif %}">
+              <td><a href="{{ url_for('user_profile', username=user.username) }}">{{ user.username }}</a></td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.info.posts.count() }}</td>
+              <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+              <td>
+                {% if user.info.is_admin %}<span class="badge admin">Admin</span>{% endif %}
+                {% if user.info.is_banned %}<span class="badge danger">Banned</span>{% endif %}
+                {% if user.info.is_moderator %}<span class="badge info">Moderator</span>{% endif %}
+              </td>
+              <td class="actions">
+                {% if not user.info.is_admin %}
+                  {% if not user.info.is_banned %}
+                  <button class="btn btn-sm btn-danger" onclick="confirmAction('ban', {{ user.id }})">Ban</button>
+                  <button class="btn btn-sm btn-info" onclick="confirmAction('moderator', {{ user.id }})">Make Mod</button>
+                  {% else %}
+                  <button class="btn btn-sm btn-success" onclick="confirmAction('unban', {{ user.id }})">Unban</button>
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Flagged Content -->
+    <div class="management-section">
+      <h2>Flagged Content</h2>
+      {% if flagged_posts %}
+      <div class="table-wrapper">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Flags</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for post in flagged_posts %}
+            <tr>
+              <td><a href="{{ url_for('post_detail', slug=post.slug) }}">{{ post.title[:50] }}...</a></td>
+              <td>{{ post.author.user.username }}</td>
+              <td><span class="badge warning">{{ post.flag_count|default(0) }}</span></td>
+              <td>{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td class="actions">
+                <button class="btn btn-sm btn-success" onclick="confirmAction('approve', {{ post.id }})">Approve</button>
+                <button class="btn btn-sm btn-danger" onclick="confirmAction('delete', {{ post.id }})">Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="no-data">No flagged content</p>
+      {% endif %}
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="management-section">
+      <h2>Recent Activity Log</h2>
+      <div class="activity-log">
+        {% for log in recent_logs %}
+        <div class="log-entry {% if log.severity == 'error' %}error{% elif log.severity == 'warning' %}warning{% endif %}">
+          <span class="log-time">{{ log.timestamp.strftime('%H:%M:%S') }}</span>
+          <span class="log-user">{{ log.user or 'System' }}</span>
+          <span class="log-action">{{ log.action }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.admin-grid {
+  display: grid;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.stats-section,
+.management-section {
+  background: var(--bg-secondary);
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.stat-card {
+  background: var(--bg-primary);
+  padding: 1.5rem;
+  border-radius: 6px;
+  text-align: center;
+  border: 1px solid var(--border-color);
+}
+
+.stat-number {
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--accent-color);
+}
+
+.stat-label {
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.admin-table th {
+  background: var(--bg-tertiary);
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.admin-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-table tr:hover {
+  background: var(--bg-tertiary);
+}
+
+.admin-table tr.banned-user {
+  opacity: 0.6;
+  background: var(--danger-bg);
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge.admin {
+  background: rgba(255, 69, 0, 0.2);
+  color: #FF4500;
+}
+
+.badge.info {
+  background: rgba(0, 121, 211, 0.2);
+  color: #0079D3;
+}
+
+.badge.warning {
+  background: rgba(255, 176, 0, 0.2);
+  color: #FFB000;
+}
+
+.badge.danger {
+  background: rgba(255, 88, 91, 0.2);
+  color: #FF585B;
+}
+
+.activity-log {
+  margin-top: 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.log-entry {
+  padding: 0.75rem;
+  border-left: 3px solid var(--accent-color);
+  margin-bottom: 0.5rem;
+  background: var(--bg-primary);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.log-entry.error {
+  border-left-color: #FF585B;
+}
+
+.log-entry.warning {
+  border-left-color: #FFB000;
+}
+
+.log-time {
+  color: var(--text-secondary);
+  margin-right: 1rem;
+  font-weight: 600;
+}
+
+.log-user {
+  color: var(--accent-color);
+  margin-right: 1rem;
+}
+
+.no-data {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 2rem 0;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.btn-sm {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.btn-success {
+  background: #46D160;
+  color: white;
+}
+
+.btn-danger {
+  background: #FF585B;
+  color: white;
+}
+
+.btn-info {
+  background: #0079D3;
+  color: white;
+}
+
+.btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 768px) {
+  .stats-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .admin-table {
+    font-size: 0.85rem;
+  }
+  
+  .admin-table th,
+  .admin-table td {
+    padding: 0.5rem;
+  }
+}
+</style>
+
+<script>
+function confirmAction(action, userId) {
+  const actionText = {
+    'ban': 'Ban this user?',
+    'unban': 'Unban this user?',
+    'moderator': 'Promote to moderator?',
+    'delete': 'Delete this content?',
+    'approve': 'Approve this content?'
+  };
+
+  if (confirm(actionText[action] || 'Are you sure?')) {
+    // You would send a POST request here
+    console.log(`Performing action: ${action} on user/post ${userId}`);
+  }
+}
+</script>
+{% endblock %}
