@@ -138,3 +138,10 @@ dmypy.json
 # OS
 .DS_Store
 Thumbs.db
+
+*.db
+.venv/
+__pycache__/
+.env
+logs/
+instance/
